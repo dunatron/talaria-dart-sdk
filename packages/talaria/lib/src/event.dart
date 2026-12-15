@@ -1,3 +1,4 @@
+import 'sdk_info.dart';
 import 'severity.dart';
 
 /// In-memory event (log or exception) ready to serialize as plain JSON.
@@ -78,6 +79,7 @@ class Event {
     put('stackTrace', stackTrace);
     put('exception', exception);
     put('platform', platform);
+    put('sdkVersion', talariaSdkVersion);
     put('release', release);
     put('commitSha', commitSha);
     put('releaseRefKind', releaseRefKind);

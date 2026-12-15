@@ -10,6 +10,12 @@ class FakeTransport implements Transport {
   final List<List<FinishedSpan>> spanBatches = [];
   final List<List<AnalyticsEvent>> analyticsBatches = [];
   final List<List<DiscardRow>> discardReports = [];
+  final List<(String, Map<String, Object?>)> checkIns = [];
+
+  @override
+  Future<void> checkIn(String slug, Map<String, Object?> input) async {
+    checkIns.add((slug, Map.unmodifiable(input)));
+  }
 
   @override
   Future<void> sendBatch(List<Event> events) async {

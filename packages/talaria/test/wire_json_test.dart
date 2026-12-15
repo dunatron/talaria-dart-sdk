@@ -64,7 +64,7 @@ void main() {
     expect(body.path, '/v1/events');
     expect(
       body.json,
-      '{"events":[{"message":"checkout started","level":"info","eventType":"info","platform":"dart","timestamp":"2026-01-01T00:00:00.000Z","breadcrumbs":[{"timestamp":"2026-01-01T00:00:00.000Z","type":"navigation","message":"/checkout"}]}]}',
+      '{"events":[{"message":"checkout started","level":"info","eventType":"info","platform":"dart","sdkVersion":"$talariaSdkVersion","timestamp":"2026-01-01T00:00:00.000Z","breadcrumbs":[{"timestamp":"2026-01-01T00:00:00.000Z","type":"navigation","message":"/checkout"}]}]}',
     );
     expect(body.json.contains('__className__'), isFalse);
     expect(body.json.contains('IngestEvent'), isFalse);
@@ -110,7 +110,7 @@ void main() {
     expect(body.path, '/v1/events');
     expect(
       body.json,
-      '{"events":[{"message":"bad input","level":"error","eventType":"error","exception":{"values":[{"type":"FormatException","value":"bad","mechanism":{"type":"generic","handled":true,"synthetic":false},"stacktrace":{"frames":[{"platform":"flutter","inApp":true,"functionName":"checkout","lineno":12}]}}]},"platform":"flutter","timestamp":"2026-01-01T00:00:00.000Z"}]}',
+      '{"events":[{"message":"bad input","level":"error","eventType":"error","exception":{"values":[{"type":"FormatException","value":"bad","mechanism":{"type":"generic","handled":true,"synthetic":false},"stacktrace":{"frames":[{"platform":"flutter","inApp":true,"functionName":"checkout","lineno":12}]}}]},"platform":"flutter","sdkVersion":"$talariaSdkVersion","timestamp":"2026-01-01T00:00:00.000Z"}]}',
     );
     expect(body.json.contains('__className__'), isFalse);
     expect(body.json.contains('ExceptionDataDto'), isFalse);
