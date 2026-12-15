@@ -659,6 +659,58 @@ class TalariaClient {
     _beforeFlush.remove(hook);
   }
 
+  /// Job check-in: POST /v1/monitors/{slug}/check-ins with the secret key.
+  /// [status] is ok, error or in_progress. [schedule] may carry crontab,
+  /// timezone, intervalSeconds, marginSeconds, maxRuntimeSeconds,
+  /// durationSeconds, runId or logTail; a schedule upserts the monitor. The
+  /// environment comes from the key. Never throws; returns false when nothing
+  /// was recorded.
+  Future<bool> checkIn(
+    String slug, {
+    String status = 'ok',
+    Map<String, Object?> schedule = const {},
+  }) async {
+    final transport = _discardTransport;
+    if (!isEnabled || isIngestDisabled || transport == null || slug.isEmpty) {
+      return false;
+    }
+    try {
+      await transport.checkIn(slug, {
+        'status': status,
+        for (final entry in schedule.entries)
+          if (entry.value != null && entry.value != '') entry.key: entry.value,
+      });
+      return true;
+    } catch (e) {
+      developer.log('[Talaria] check-in failed (ignored): $e', name: 'talaria');
+      return false;
+    }
+  }
+
+  /// Runs [job], then checks in ok or error with its duration. The job's own
+  /// error is rethrown.
+  Future<T> withMonitor<T>(
+    String slug,
+    FutureOr<T> Function() job, {
+    Map<String, Object?> schedule = const {},
+  }) async {
+    final watch = Stopwatch()..start();
+    try {
+      final result = await job();
+      await checkIn(slug, schedule: {
+        ...schedule,
+        'durationSeconds': watch.elapsedMilliseconds / 1000,
+      });
+      return result;
+    } catch (_) {
+      await checkIn(slug, status: 'error', schedule: {
+        ...schedule,
+        'durationSeconds': watch.elapsedMilliseconds / 1000,
+      });
+      rethrow;
+    }
+  }
+
   /// Sends everything buffered now: events, spans, analytics and discard
   /// counts. Spans also go out on their own in batches (see
   /// [TalariaOptions.spanBatchSize] and [TalariaOptions.spanFlushIntervalMs]),

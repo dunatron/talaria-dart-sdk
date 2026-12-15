@@ -26,6 +26,9 @@ abstract class Transport {
   /// Masked filmstrip. Default is a no-op.
   Future<void> uploadScreenHeatmapRecording(Map<String, Object?> input) async {}
 
+  /// Job check-in: POST /v1/monitors/{slug}/check-ins. Default is a no-op.
+  Future<void> checkIn(String slug, Map<String, Object?> input) async {}
+
   /// Hourly discard telemetry. Default is a no-op.
   Future<void> reportDiscards(List<DiscardRow> discards) async {}
 

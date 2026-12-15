@@ -258,6 +258,9 @@ class _ThrowingTransport implements Transport {
   Future<void> reportDiscards(List<DiscardRow> discards) async {}
 
   @override
+  Future<void> checkIn(String slug, Map<String, Object?> input) async {}
+
+  @override
   Future<Map<String, Object?>> evaluateFlags(
     Map<String, Object?> input,
   ) async =>

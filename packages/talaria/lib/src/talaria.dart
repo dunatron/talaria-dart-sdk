@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:http/http.dart' as http;
 
 import 'analytics/analytics.dart';
@@ -136,6 +138,25 @@ class Talaria {
     CaptureContext? context,
   }) =>
       _requireClient().captureMessage(message, level: level, context: context);
+
+  /// See [TalariaClient.checkIn]. Never throws; false before init.
+  static Future<bool> checkIn(
+    String slug, {
+    String status = 'ok',
+    Map<String, Object?> schedule = const {},
+  }) async =>
+      await _client?.checkIn(slug, status: status, schedule: schedule) ?? false;
+
+  /// See [TalariaClient.withMonitor]. Before init the job still runs.
+  static Future<T> withMonitor<T>(
+    String slug,
+    FutureOr<T> Function() job, {
+    Map<String, Object?> schedule = const {},
+  }) {
+    final client = _client;
+    if (client == null) return Future.sync(job);
+    return client.withMonitor(slug, job, schedule: schedule);
+  }
 
   static Future<void> flush() async {
     await _client?.flush();

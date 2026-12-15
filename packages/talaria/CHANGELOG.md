@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Added: `Talaria.checkIn(slug, status:, schedule:)` and `Talaria.withMonitor(slug, job)` for job check-ins (`POST /v1/monitors/{slug}/check-ins`, environment from the key).
+- Added: every event carries `sdkVersion`, stored as `events.sdk_version`.
 - Removed (greenfield cleanup): the `environment` option (the key decides the environment), the `sampleRate` option (event sampling comes from project policy), `enforceDefaultLevel` and `isEnforceDefaultLevel`/`setEnforceDefaultLevel`, and the legacy discard-reason fallback for servers without `rate_limited`/`quota`.
 
 ## 0.4.2

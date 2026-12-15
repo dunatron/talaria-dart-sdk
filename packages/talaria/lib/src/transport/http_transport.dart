@@ -220,6 +220,16 @@ class HttpTransport implements Transport {
   }
 
   @override
+  Future<void> checkIn(String slug, Map<String, Object?> input) async {
+    await _postJson(
+      path: '/v1/monitors/${Uri.encodeComponent(slug)}/check-ins',
+      payload: input,
+      client: _http,
+      label: 'v1/monitors/check-ins',
+    );
+  }
+
+  @override
   Future<void> reportDiscards(List<DiscardRow> discards) async {
     if (discards.isEmpty) {
       return;
