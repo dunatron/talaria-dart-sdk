@@ -429,42 +429,6 @@ void main() {
       },
     );
 
-    test(
-      'a server without the new reasons still gets the legacy ones',
-      () async {
-        final client = TalariaClient(
-          options(),
-          transport: transport,
-          clock: () => now,
-        );
-        transport.eventFailures.add(_quota(meter: 'events'));
-        transport.spanFailures.add(
-          TransportException('HTTP 503', statusCode: 503),
-        );
-        await client.captureMessage('over quota');
-        client
-            .startTransaction('GET /boom')
-            .finish(status: SpanStatus.error, statusMessage: 'boom');
-        transport.discardFailures.add(
-          TransportException(
-            'HTTP 400',
-            statusCode: 400,
-            className: 'ApiValidationException',
-            bodyMessage: 'Unknown discard signal or reason',
-          ),
-        );
-        await client.flush();
-        expect(transport.discardAttempts, 2, reason: 'one legacy-only retry');
-        expect(transport.discardRows, [('spans', 'network', 1)]);
-
-        // Later quota drops are no longer sent to this server at all.
-        await client.captureMessage('still over quota');
-        await client.flush();
-        expect(transport.discardAttempts, 2);
-        await client.close();
-      },
-    );
-
     test('close sends what a pause still holds as a discard row', () async {
       final client = TalariaClient(
         options(),

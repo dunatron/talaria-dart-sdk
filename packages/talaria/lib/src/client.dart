@@ -63,7 +63,6 @@ class TalariaClient {
         _globalTags = Map<String, String>.from(options.tags),
         _globalUserId = options.userId,
         _minLevel = options.minLevel,
-        _enforceDefaultLevel = options.enforceDefaultLevel,
         _loggers = Map<String, LoggerPreset>.from(options.loggers),
         _beforeSend = options.beforeSend {
     if (_disabledAtInit) {
@@ -253,7 +252,6 @@ class TalariaClient {
   String? _ingestBlockReason;
 
   SeverityLevel _minLevel;
-  bool _enforceDefaultLevel;
   final Map<String, LoggerPreset> _loggers;
   final BeforeSendCallback? _beforeSend;
 
@@ -273,10 +271,6 @@ class TalariaClient {
   late final IngestBackoff _discardsBackoff;
   late final IngestBackoff _heatmapsBackoff;
   late final IngestBackoff _flagsBackoff;
-
-  /// The server rejected `rate_limited` / `quota` discard reasons (it
-  /// predates them), so only the legacy reasons are reported.
-  bool _legacyDiscardReasons = false;
 
   /// Optional override for platform wire field (Flutter sets `flutter`).
   String? platformOverride;
@@ -322,12 +316,6 @@ class TalariaClient {
 
   void setMinLevel(Object level) {
     _minLevel = SeverityLevel.tryFromMixed(level) ?? _minLevel;
-  }
-
-  bool isEnforceDefaultLevel() => _enforceDefaultLevel;
-
-  void setEnforceDefaultLevel(bool enforce) {
-    _enforceDefaultLevel = enforce;
   }
 
   bool isLevelEnabled(Object level) {
@@ -411,7 +399,7 @@ class TalariaClient {
           error,
           stackTrace: stackTrace,
           context: context,
-          respectMinLevel: _enforceDefaultLevel,
+          respectMinLevel: false,
         ),
       );
 
@@ -442,7 +430,7 @@ class TalariaClient {
           message,
           level: level,
           context: context,
-          respectMinLevel: _enforceDefaultLevel,
+          respectMinLevel: false,
         ),
       );
 
@@ -864,7 +852,7 @@ class TalariaClient {
     if (transport == null) {
       return;
     }
-    var rows = _sendableDiscards(_discards.drain());
+    final rows = _discards.drain();
     if (rows.isEmpty) {
       return;
     }
@@ -873,27 +861,7 @@ class TalariaClient {
       _discardsBackoff.onSuccess();
       return;
     } on TransportException catch (e) {
-      if (!_legacyDiscardReasons && _rejectsNewReasons(e, rows)) {
-        _legacyDiscardReasons = true;
-        developer.log(
-          '[Talaria] server does not accept rate_limited/quota discard '
-          'reasons yet; reporting the others only',
-          name: 'talaria',
-        );
-        rows = _sendableDiscards(rows);
-        if (rows.isEmpty) return;
-        try {
-          await transport.reportDiscards(rows);
-          _discardsBackoff.onSuccess();
-          return;
-        } on TransportException catch (retryError) {
-          _discardsBackoff.onFailure(retryError);
-        } catch (_) {
-          _discardsBackoff.onFailure(TransportException('discards failed'));
-        }
-      } else {
-        _discardsBackoff.onFailure(e);
-      }
+      _discardsBackoff.onFailure(e);
     } catch (e) {
       _discardsBackoff.onFailure(TransportException('$e', cause: e));
     }
@@ -904,22 +872,6 @@ class TalariaClient {
         count: row.count,
       );
     }
-  }
-
-  List<DiscardRow> _sendableDiscards(List<DiscardRow> rows) {
-    if (!_legacyDiscardReasons) return rows;
-    return [
-      for (final row in rows)
-        if (DiscardReason.legacy.contains(row.reason)) row,
-    ];
-  }
-
-  static bool _rejectsNewReasons(TransportException e, List<DiscardRow> rows) {
-    if (e.statusCode != 400) return false;
-    final validation = (e.className ?? '').contains('ApiValidationException') ||
-        (e.bodyMessage ?? '').contains('discard signal or reason');
-    return validation &&
-        rows.any((row) => !DiscardReason.legacy.contains(row.reason));
   }
 
   void _applyIngestBlock(Object? raw) {

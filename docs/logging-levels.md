@@ -11,15 +11,11 @@ effectiveLevel(logger) =
   logger.assignedMinLevel
   ?? parent.assignedMinLevel
   ?? client.minLevel
-
-if client.enforceDefaultLevel:
-  effectiveLevel = max(client.minLevel, effectiveLevel)
 ```
 
 | Knob | Default | Role |
 | --- | --- | --- |
 | `minLevel` | `debug` | Default/root for unset scopes; filters **direct** client captures |
-| `enforceDefaultLevel` | `false` | Opt-in hard floor (legacy `max()` safety) |
 | Scoped `minLevel` | unset → inherit | Assigned override — may be higher **or** lower than root |
 | `sampleRate` → `beforeSend` | unchanged | After the level gate |
 
@@ -28,7 +24,7 @@ if client.enforceDefaultLevel:
 1. Unset scope → inherits client `minLevel`.
 2. Explicit `minLevel` on `logger` / `child` / `withMinLevel` **assigns** (replaces).
 3. Direct `Talaria.info()` / `client.captureMessage` always use client `minLevel`.
-4. Scoped captures skip the client floor unless `enforceDefaultLevel` is true.
+4. Scoped captures skip the client floor.
 
 ### Example
 
@@ -36,7 +32,6 @@ if client.enforceDefaultLevel:
 await Talaria.init(TalariaOptions(
   apiKey: 'tal_sk_prod_nz1_…',
   minLevel: SeverityLevel.warning,
-  enforceDefaultLevel: false,
   loggers: {
     'checkout': LoggerPreset(
       minLevel: SeverityLevel.info,

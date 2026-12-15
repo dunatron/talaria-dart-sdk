@@ -84,12 +84,6 @@ class Talaria {
     return _requireClient().logger(name: name, tags: tags, minLevel: minLevel);
   }
 
-  static bool isEnforceDefaultLevel() =>
-      _requireClient().isEnforceDefaultLevel();
-
-  static void setEnforceDefaultLevel(bool enforce) =>
-      _requireClient().setEnforceDefaultLevel(enforce);
-
   static TalariaLogger withTags(Map<String, String> tags) =>
       _requireClient().withTags(tags);
 
