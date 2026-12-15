@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:talaria/src/release_identity.dart';
 import 'package:talaria/src/transport/fake_transport.dart';
 import 'package:talaria/talaria.dart';
 import 'package:test/test.dart';
@@ -57,5 +60,45 @@ void main() {
     );
     expect(await client.checkIn('x'), isFalse);
     expect(transport.checkIns, isEmpty);
+  });
+
+  test('default scrubber filters credential keys on the wire (C30)', () {
+    final event = Event(
+      message: 'boom',
+      level: SeverityLevel.error,
+      tags: {'api_key': 'k', 'route': '/x'},
+      extraJson: '{"user":{"password":"p","name":"a"}}',
+      breadcrumbs: [
+        {
+          'message': 'login',
+          'data': {'token': 't'},
+        },
+      ],
+    );
+    final wire = event.toWire();
+    expect(wire['tags'], {'api_key': '[Filtered]', 'route': '/x'});
+    expect(jsonDecode(wire['extraJson']! as String), {
+      'user': {'password': '[Filtered]', 'name': 'a'},
+    });
+    expect(((wire['breadcrumbs']! as List).first as Map)['data'],
+        {'token': '[Filtered]'});
+    for (final key in [
+      'gen_ai.usage.input_tokens',
+      'cache.key',
+      'author',
+      'sessionId'
+    ]) {
+      expect(Scrubber.isSensitiveKey(key), isFalse, reason: key);
+    }
+  });
+
+  test('serviceName option and TALARIA_SERVICE_NAME', () {
+    final options = TalariaOptions(apiKey: _sk, serviceName: ' billing ');
+    expect(options.serviceName, 'billing');
+    expect(
+      ReleaseIdentity.resolveServiceName(
+          env: {'TALARIA_SERVICE_NAME': 'svc', 'OTEL_SERVICE_NAME': 'otel'}),
+      'svc',
+    );
   });
 }

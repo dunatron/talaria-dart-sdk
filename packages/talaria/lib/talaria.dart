@@ -33,6 +33,7 @@ export 'src/identity/identity.dart' show Identity;
 export 'src/identity/storage.dart' show TalariaStorage, MemoryTalariaStorage;
 export 'src/identity/utm.dart' show Utm;
 export 'src/logger.dart';
+export 'src/scrub.dart' show Scrubber;
 export 'src/severity.dart';
 export 'src/talaria.dart';
 export 'src/tracing/breadcrumbs.dart';
