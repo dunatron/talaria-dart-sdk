@@ -37,10 +37,6 @@ class DiscardReason {
 
   /// Dropped because a quota meter is exhausted (HTTP 402).
   static const quota = 'quota';
-
-  /// Reasons every Talaria server accepts. A server that rejects the newer
-  /// ones gets only these.
-  static const legacy = {sampleRate, queueOverflow, signalDisabled, network};
 }
 
 /// Accumulates discard counts until the next report flush.

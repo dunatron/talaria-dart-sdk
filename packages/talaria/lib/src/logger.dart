@@ -7,8 +7,6 @@ import 'severity.dart';
 /// Level inheritance (Logback / MEL style):
 /// - Unset scope → client [TalariaClient.getMinLevel] (default/root)
 /// - Explicit scope `minLevel` replaces the default (may be lower or higher)
-/// - When client `enforceDefaultLevel` is true, effective level is
-///   max(client.minLevel, assigned)
 class TalariaLogger {
   TalariaLogger(this._client, LoggerOptions options)
       : _scopeTags = Map<String, String>.from(options.tags ?? const {}),
@@ -121,11 +119,7 @@ class TalariaLogger {
   SeverityLevel getMinLevel() => effectiveMinLevel();
 
   SeverityLevel effectiveMinLevel() {
-    final assigned = _scopeMinLevel ?? _client.getMinLevel();
-    if (_client.isEnforceDefaultLevel()) {
-      return SeverityLevel.max(_client.getMinLevel(), assigned);
-    }
-    return assigned;
+    return _scopeMinLevel ?? _client.getMinLevel();
   }
 
   CaptureContext _mergeContext(CaptureContext? context) {

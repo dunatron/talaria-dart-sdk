@@ -14,17 +14,6 @@ void main() {
     expect(options.minLevel, SeverityLevel.warning);
   });
 
-  test('a 0.3.6 environment argument is accepted and not stored', () {
-    final options = TalariaOptions(
-      url: 'https://ingest.newtalaria.com',
-      apiKey:
-          'tal_sk_test_nz1_0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefg3B299S',
-      environment: 'production',
-    );
-    expect(options.apiKey,
-        'tal_sk_test_nz1_0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefg3B299S');
-  });
-
   group('SeverityLevel', () {
     test('aliases and ranks', () {
       expect(SeverityLevel.tryFromMixed('warn'), SeverityLevel.warning);

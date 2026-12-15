@@ -27,18 +27,13 @@ typedef _Resolved = ({
 /// monitor token, a `self` cell without a url, or a bad option builds a disabled configuration: [enabled] is
 /// false, [disabledReason] says why, and the client built from it is a no-op.
 class TalariaOptions {
-  /// [environment] is accepted so call sites built against 0.3.6 still compile.
-  /// The API key decides the environment, so the value is not stored or sent.
-  ///
   /// [disabledReason] forces a disabled no-op client (the SDK sets it when
   /// init fails).
   TalariaOptions({
     String? url,
     required String apiKey,
-    String? environment,
     String? release,
     String? commitSha,
-    double sampleRate = 1.0,
     int maxBatchSize = 50,
     int flushIntervalMs = 2000,
     int spanBatchSize = 200,
@@ -50,7 +45,6 @@ class TalariaOptions {
     Map<String, String>? tags,
     double httpTimeoutSeconds = 3.0,
     Object minLevel = SeverityLevel.debug,
-    this.enforceDefaultLevel = false,
     Map<String, LoggerPreset>? loggers,
     this.beforeSend,
     List<Pattern>? ignoreErrors,
@@ -64,35 +58,31 @@ class TalariaOptions {
         credential = _resolve(
           apiKey: apiKey,
           url: url,
-          sampleRate: sampleRate,
           httpTimeoutSeconds: httpTimeoutSeconds,
           forced: disabledReason,
         ).credential,
         url = _resolve(
           apiKey: apiKey,
           url: url,
-          sampleRate: sampleRate,
           httpTimeoutSeconds: httpTimeoutSeconds,
           forced: disabledReason,
         ).url,
         apiKey = _resolve(
           apiKey: apiKey,
           url: url,
-          sampleRate: sampleRate,
           httpTimeoutSeconds: httpTimeoutSeconds,
           forced: disabledReason,
         ).apiKey,
         disabledReason = _resolve(
           apiKey: apiKey,
           url: url,
-          sampleRate: sampleRate,
           httpTimeoutSeconds: httpTimeoutSeconds,
           forced: disabledReason,
         ).reason,
         release = _safeRelease(release, commitSha)?.release,
         commitSha = _safeRelease(release, commitSha)?.commitSha,
         releaseRefKind = _safeRelease(release, commitSha)?.releaseRefKind,
-        sampleRate = sampleRate.isFinite ? sampleRate.clamp(0.0, 1.0) : 1.0,
+        sampleRate = 1.0,
         maxBatchSize = max(1, maxBatchSize),
         flushIntervalMs = max(0, flushIntervalMs),
         spanBatchSize = spanBatchSize.clamp(1, maxSpanBatchSize),
@@ -169,7 +159,6 @@ class TalariaOptions {
   final Map<String, String> tags;
   final double httpTimeoutSeconds;
   final SeverityLevel minLevel;
-  final bool enforceDefaultLevel;
   final Map<String, LoggerPreset> loggers;
   final BeforeSendCallback? beforeSend;
   final List<Pattern> ignoreErrors;
@@ -297,7 +286,6 @@ class TalariaOptions {
     Map<String, String>? tags,
     double? httpTimeoutSeconds,
     Object? minLevel,
-    bool? enforceDefaultLevel,
     Map<String, LoggerPreset>? loggers,
     BeforeSendCallback? beforeSend,
     List<Pattern>? ignoreErrors,
@@ -310,7 +298,6 @@ class TalariaOptions {
       apiKey: apiKey ?? _inputApiKey,
       release: release ?? this.release,
       commitSha: commitSha ?? this.commitSha,
-      sampleRate: sampleRate ?? this.sampleRate,
       maxBatchSize: maxBatchSize ?? this.maxBatchSize,
       flushIntervalMs: flushIntervalMs ?? this.flushIntervalMs,
       spanBatchSize: spanBatchSize ?? this.spanBatchSize,
@@ -323,7 +310,6 @@ class TalariaOptions {
       tags: tags ?? this.tags,
       httpTimeoutSeconds: httpTimeoutSeconds ?? this.httpTimeoutSeconds,
       minLevel: minLevel ?? this.minLevel,
-      enforceDefaultLevel: enforceDefaultLevel ?? this.enforceDefaultLevel,
       loggers: loggers ?? this.loggers,
       beforeSend: beforeSend ?? this.beforeSend,
       ignoreErrors: ignoreErrors ?? this.ignoreErrors,
@@ -350,7 +336,6 @@ class TalariaOptions {
   static _Resolved _resolve({
     required String apiKey,
     required String? url,
-    required double sampleRate,
     required double httpTimeoutSeconds,
     String? forced,
   }) {
@@ -363,9 +348,6 @@ class TalariaOptions {
       if (apiKey.trim().isEmpty) {
         return off('no API key is set (pass apiKey, e.g. '
             '--dart-define=TALARIA_API_KEY)');
-      }
-      if (!sampleRate.isFinite) {
-        return off('the sampleRate option is not a finite number');
       }
       if (!httpTimeoutSeconds.isFinite) {
         return off('the httpTimeoutSeconds option is not a finite number');

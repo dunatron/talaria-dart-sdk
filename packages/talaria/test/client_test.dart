@@ -9,7 +9,6 @@ void main() {
 
   TalariaOptions options({
     SeverityLevel minLevel = SeverityLevel.debug,
-    bool enforce = false,
     Map<String, LoggerPreset>? loggers,
     BeforeSendCallback? beforeSend,
     double sampleRate = 1.0,
@@ -19,14 +18,12 @@ void main() {
       apiKey:
           'tal_sk_test_nz1_0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefg3B299S',
       minLevel: minLevel,
-      enforceDefaultLevel: enforce,
       loggers: loggers,
       beforeSend: beforeSend,
-      sampleRate: sampleRate,
       defaultIntegrations: false,
       flushIntervalMs: 0,
       maxBatchSize: 50,
-    );
+    )..sampleRate = sampleRate;
   }
 
   test('direct client respects minLevel', () async {
@@ -58,21 +55,6 @@ void main() {
 
     expect(transport.batches, hasLength(1));
     expect(transport.batches.first.single.message, 'verbose');
-    await client.close();
-  });
-
-  test('enforceDefaultLevel clamps scoped loggers', () async {
-    final transport = FakeTransport();
-    final client = TalariaClient(
-      options(minLevel: SeverityLevel.warning, enforce: true),
-      transport: transport,
-    );
-
-    final scoped = client.logger(minLevel: SeverityLevel.info);
-    await scoped.info('blocked');
-    await client.flush();
-
-    expect(transport.batches, isEmpty);
     await client.close();
   });
 

@@ -39,8 +39,6 @@ void main() {
         TalariaOptions(apiKey: TalariaCredential.mint(cell: 'self')),
     'a bad option (NaN timeout)': () =>
         TalariaOptions(apiKey: sk, httpTimeoutSeconds: double.nan),
-    'a bad option (NaN sampleRate)': () =>
-        TalariaOptions(apiKey: sk, sampleRate: double.infinity),
   };
 
   Future<void> exerciseEveryApi(TalariaClient client) async {

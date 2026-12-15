@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Removed (greenfield cleanup): the `environment` option (the key decides the environment), the `sampleRate` option (event sampling comes from project policy), `enforceDefaultLevel` and `isEnforceDefaultLevel`/`setEnforceDefaultLevel`, and the legacy discard-reason fallback for servers without `rate_limited`/`quota`.
+
 ## 0.4.2
 
 - IB3 ingest control: `ingest_blocked` is not a quota drop and not a permanent failure. The SDK backs off for `retryAfterSeconds` (clamped 15 minutes to 24 hours), logs one warning, and does not send in between. Queues hold their current batch and resume after the pause, or earlier if `GET /v1/sdk-config` reports `ingestBlock.state: ok`.
