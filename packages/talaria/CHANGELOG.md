@@ -1,5 +1,7 @@
 # Changelog
 
+## 0.4.2
+
 - Added (K-1): every event and analytics event carries top-level `serviceName` (option, `TALARIA_SERVICE_NAME`, `OTEL_SERVICE_NAME`, then `dart`/`flutter`) and `serviceVersion` (new option, `TALARIA_SERVICE_VERSION`, then the release), cleaned by `normalizeServiceField` (trim, invalid characters to `-`, max 128); spans use the same values. `tags.service` is a plain tag and no longer names the service.
 - Added: `scrubFields` option (extra key names for the default scrubber).
 - Added: `offlineBufferSize` and `OfflineEventStore` (C28): events that fail with no HTTP response, or wait behind a network pause, are kept in `storage` (newest N, at most 24 h) and sent on the next successful flush, also after a restart. Off by default in Dart.
@@ -10,8 +12,6 @@
 - Added: `Talaria.checkIn(slug, status:, schedule:)` and `Talaria.withMonitor(slug, job)` for job check-ins (`POST /v1/monitors/{slug}/check-ins`, environment from the key).
 - Added: every event carries `sdkVersion`, stored as `events.sdk_version`.
 - Removed (greenfield cleanup): the `environment` option (the key decides the environment), the `sampleRate` option (event sampling comes from project policy), `enforceDefaultLevel` and `isEnforceDefaultLevel`/`setEnforceDefaultLevel`, and the legacy discard-reason fallback for servers without `rate_limited`/`quota`.
-
-## 0.4.2
 
 - IB3 ingest control: `ingest_blocked` is not a quota drop and not a permanent failure. The SDK backs off for `retryAfterSeconds` (clamped 15 minutes to 24 hours), logs one warning, and does not send in between. Queues hold their current batch and resume after the pause, or earlier if `GET /v1/sdk-config` reports `ingestBlock.state: ok`.
 - `forbidden_origin` is a permanent in-process stop. HTTP 402 is only `quota_exceeded` when the code says so; a 402 `ingest_blocked` is a pause.
