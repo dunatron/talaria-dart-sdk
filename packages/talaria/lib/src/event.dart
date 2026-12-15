@@ -56,6 +56,57 @@ class Event {
   final List<Map<String, Object?>>? breadcrumbs;
   final String? userAgent;
 
+  /// Rebuilds an event from [toWire] output (the offline store). Null when
+  /// the map is not a valid event.
+  static Event? tryFromWire(Map<String, Object?> wire) {
+    try {
+      String? str(String key) {
+        final value = wire[key];
+        return value is String && value.isNotEmpty ? value : null;
+      }
+
+      final level = SeverityLevel.tryFromMixed(wire['level'] ?? 'error') ??
+          SeverityLevel.error;
+      final tags = wire['tags'];
+      final exception = wire['exception'];
+      final crumbs = wire['breadcrumbs'];
+      return Event(
+        message: '${wire['message']}',
+        level: level,
+        eventType: str('eventType'),
+        title: str('title'),
+        stackTrace: str('stackTrace'),
+        release: str('release'),
+        commitSha: str('commitSha'),
+        releaseRefKind: str('releaseRefKind'),
+        userId: str('userId'),
+        anonymousId: str('anonymousId'),
+        sessionId: str('sessionId'),
+        requestId: str('requestId'),
+        url: str('url'),
+        tags: tags is Map
+            ? {for (final e in tags.entries) '${e.key}': '${e.value}'}
+            : null,
+        extraJson: str('extraJson'),
+        timestamp: str('timestamp'),
+        exception:
+            exception is Map ? Map<String, Object?>.from(exception) : null,
+        platform: str('platform'),
+        traceId: str('traceId'),
+        spanId: str('spanId'),
+        breadcrumbs: crumbs is List
+            ? [
+                for (final c in crumbs)
+                  if (c is Map) Map<String, Object?>.from(c),
+              ]
+            : null,
+        userAgent: str('userAgent'),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
   Map<String, Object?> toWire() {
     final wire = <String, Object?>{
       'message': message,

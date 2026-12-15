@@ -1,4 +1,6 @@
 import '../event.dart';
+import 'offline_store.dart';
+import 'discards.dart';
 import 'ingest_backoff.dart';
 import 'transport.dart';
 
@@ -13,7 +15,10 @@ class EventQueue {
     void Function(int count, String reason)? onDiscard,
     DateTime Function()? clock,
     IngestBackoff? backoff,
+    OfflineEventStore? offline,
   })  : _transport = transport,
+        _offline = offline,
+        _offlinePending = offline != null,
         _backoff = backoff,
         _onError = onError,
         _onDiscard = onDiscard,
@@ -27,6 +32,8 @@ class EventQueue {
   final void Function(int count, String reason)? _onDiscard;
   final DateTime Function() _clock;
   final IngestBackoff? _backoff;
+  final OfflineEventStore? _offline;
+  bool _offlinePending;
 
   final List<_QueuedEvent> _buffer = [];
   bool _draining = false;
@@ -54,11 +61,23 @@ class EventQueue {
   }
 
   Future<void> flush() async {
-    if (_draining || _buffer.isEmpty || _paused) {
+    if (_paused) {
+      // Offline: persist what is waiting, so a crash or an app kill while
+      // offline does not lose it.
+      if (_offline != null &&
+          _buffer.isNotEmpty &&
+          _backoff?.pauseReason == DiscardReason.network) {
+        _saveOffline(List.of(_buffer));
+        _buffer.clear();
+      }
+      return;
+    }
+    if (_draining || (_buffer.isEmpty && !_offlinePending)) {
       return;
     }
     _draining = true;
     try {
+      await _restoreOffline();
       while (_buffer.isNotEmpty && !_paused) {
         final take =
             _buffer.length < maxBatchSize ? _buffer.length : maxBatchSize;
@@ -86,6 +105,13 @@ class EventQueue {
 
   Future<void> close() async {
     await flush();
+    if (_buffer.isNotEmpty &&
+        _offline != null &&
+        (_backoff?.closeReason ?? DiscardReason.network) ==
+            DiscardReason.network) {
+      _saveOffline(List.of(_buffer));
+      _buffer.clear();
+    }
     if (_buffer.isNotEmpty) {
       // Still paused: nothing more will be sent.
       _onDiscard?.call(_buffer.length, _backoff?.closeReason ?? 'network');
@@ -96,12 +122,42 @@ class EventQueue {
 
   bool get _paused => _backoff?.isPaused ?? false;
 
+  /// Moves stored offline events to the front of the buffer, once per
+  /// offline spell.
+  Future<void> _restoreOffline() async {
+    final offline = _offline;
+    if (offline == null || !_offlinePending) return;
+    _offlinePending = false;
+    final stored = await offline.take();
+    final room = maxBufferSize - _buffer.length;
+    if (stored.isEmpty || room <= 0) return;
+    final keep = stored.length <= room ? stored : stored.sublist(0, room);
+    _buffer.insertAll(0, [
+      for (final event in keep)
+        _QueuedEvent(event: event, enqueuedAt: _clock()),
+    ]);
+  }
+
+  /// A send that never reached the server (no HTTP status).
+  bool _offlineFailure(TransportException error) =>
+      _offline != null && error.statusCode == null;
+
+  void _saveOffline(List<_QueuedEvent> items) {
+    _offlinePending = true;
+    // ignore: discarded_futures
+    _offline!.save([for (final item in items) item.event]);
+  }
+
   /// Rate-limited batches go back to the front, as far as the buffer allows;
   /// everything else is dropped with the backoff's reason.
   void _failed(List<_QueuedEvent> slice, TransportException error) {
     final outcome =
         _backoff?.onFailure(error) ?? const ExportFailure('network');
     if (!outcome.requeue) {
+      if (_offlineFailure(error)) {
+        _saveOffline(slice);
+        return;
+      }
       _onDiscard?.call(slice.length, outcome.reason);
       return;
     }

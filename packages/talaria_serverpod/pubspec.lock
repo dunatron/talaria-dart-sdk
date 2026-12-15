@@ -588,10 +588,9 @@ packages:
   talaria:
     dependency: "direct main"
     description:
-      name: talaria
-      sha256: c1208c680af72d17cbe884719142407111688deb53b274d9fada2a64509d0085
-      url: "https://pub.dev"
-    source: hosted
+      path: "../talaria"
+      relative: true
+    source: path
     version: "0.4.1"
   term_glyph:
     dependency: transitive

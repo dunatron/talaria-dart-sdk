@@ -10,6 +10,8 @@ import 'context/runtime_context.dart';
 import 'event.dart';
 import 'flags/flags_client.dart';
 import 'identity/identity.dart';
+import 'scrub.dart';
+import 'transport/offline_store.dart';
 import 'identity/storage.dart';
 import 'logger.dart';
 import 'credential.dart';
@@ -65,6 +67,7 @@ class TalariaClient {
         _minLevel = options.minLevel,
         _loggers = Map<String, LoggerPreset>.from(options.loggers),
         _beforeSend = options.beforeSend {
+    Scrubber.setExtraFields(options.scrubFields);
     if (_disabledAtInit) {
       if (warnIfDisabled) {
         FailSafe.warnDisabledOnce(options.disabledReason ?? 'disabled');
@@ -116,6 +119,14 @@ class TalariaClient {
           onDiscard: (count, reason) =>
               _recordDiscard(DiscardSignal.events, reason, count),
           backoff: _eventsBackoff,
+          offline: (options.offlineBufferSize ?? 0) > 0 &&
+                  (storage ?? options.storage) != null
+              ? OfflineEventStore(
+                  (storage ?? options.storage)!,
+                  maxEvents: options.offlineBufferSize!,
+                  clock: clock,
+                )
+              : null,
         );
 
     _spanQueue = SpanQueue(

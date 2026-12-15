@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added: the offline buffer is on (100 events) when Talaria uses SharedPreferences storage, so a crash captured offline is sent on the next launch.
+
 ## 0.3.1
 
 - `TalariaFlutter.init` and `runZonedApp` never throw (D19). A missing or invalid key, or a `tal_sk_` / `tal_mon_` key, disables Talaria with one warning. No error hooks, lifecycle observer or `ErrorWidget.builder` are installed, and `runZonedApp` still calls `runApp`.
