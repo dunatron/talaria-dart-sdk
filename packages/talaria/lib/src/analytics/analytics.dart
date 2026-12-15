@@ -24,6 +24,8 @@ class TalariaAnalytics {
     required bool Function() isFlutter,
     required String Function() platform,
     required String? Function() release,
+    String? Function()? serviceName,
+    String? Function()? serviceVersion,
     required String? Function() userId,
     required void Function(String? userId) setUser,
     required Span? Function() currentSpan,
@@ -39,6 +41,8 @@ class TalariaAnalytics {
         _isFlutter = isFlutter,
         _platform = platform,
         _release = release,
+        _serviceName = serviceName ?? (() => null),
+        _serviceVersion = serviceVersion ?? (() => null),
         _userId = userId,
         _setUser = setUser,
         _currentSpan = currentSpan,
@@ -54,6 +58,8 @@ class TalariaAnalytics {
   final bool Function() _isFlutter;
   final String Function() _platform;
   final String? Function() _release;
+  final String? Function() _serviceName;
+  final String? Function() _serviceVersion;
   final String? Function() _userId;
   final void Function(String? userId) _setUser;
   final Span? Function() _currentSpan;
@@ -281,6 +287,8 @@ class TalariaAnalytics {
         requestId: _requestId(),
         platform: _platform(),
         release: _release(),
+        serviceName: _serviceName(),
+        serviceVersion: _serviceVersion(),
         url: resolvedUrl,
         path: _nonEmpty(path) ?? page?.path,
         title: _nonEmpty(title) ?? page?.title,

@@ -37,6 +37,7 @@ class TalariaOptions {
     int maxBatchSize = 50,
     int flushIntervalMs = 2000,
     String? serviceName,
+    String? serviceVersion,
     this.defaultIntegrations = true,
     this.userId,
     Map<String, String>? tags,
@@ -85,6 +86,7 @@ class TalariaOptions {
         maxBatchSize = max(1, maxBatchSize),
         flushIntervalMs = max(0, flushIntervalMs),
         serviceName = _nonEmpty(serviceName),
+        serviceVersion = _nonEmpty(serviceVersion),
         tags = normalizeTags(tags ?? const {}),
         httpTimeoutSeconds =
             httpTimeoutSeconds.isFinite ? max(0.5, httpTimeoutSeconds) : 3.0,
@@ -127,9 +129,14 @@ class TalariaOptions {
   final int maxBatchSize;
   final int flushIntervalMs;
 
-  /// `service.name` on spans. Falls back to `TALARIA_SERVICE_NAME`,
-  /// `OTEL_SERVICE_NAME`, then the runtime (`dart` or `flutter`).
+  /// `service.name` on events, analytics and spans (K-1). Falls back to
+  /// `TALARIA_SERVICE_NAME`, `OTEL_SERVICE_NAME`, then the runtime (`dart` or
+  /// `flutter`).
   final String? serviceName;
+
+  /// `service.version` on events, analytics and spans. Falls back to
+  /// `TALARIA_SERVICE_VERSION`, then the release.
+  final String? serviceVersion;
 
   /// Span export tuning is internal (not options): spans per `/v1/spans`
   /// batch, the longest a span waits, automatic exports a minute (the
@@ -276,6 +283,7 @@ class TalariaOptions {
     int? maxBatchSize,
     int? flushIntervalMs,
     String? serviceName,
+    String? serviceVersion,
     bool? defaultIntegrations,
     String? userId,
     Map<String, String>? tags,
@@ -298,6 +306,7 @@ class TalariaOptions {
       maxBatchSize: maxBatchSize ?? this.maxBatchSize,
       flushIntervalMs: flushIntervalMs ?? this.flushIntervalMs,
       serviceName: serviceName ?? this.serviceName,
+      serviceVersion: serviceVersion ?? this.serviceVersion,
       defaultIntegrations: defaultIntegrations ?? this.defaultIntegrations,
       userId: userId ?? this.userId,
       tags: tags ?? this.tags,
