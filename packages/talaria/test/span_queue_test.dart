@@ -237,20 +237,13 @@ void main() {
             'tracing': {'enabled': true, 'tracesSampleRate': 1.0},
           });
 
-    test('span export defaults', () {
-      final o = options();
-      expect(o.spanBatchSize, 200);
-      expect(o.spanFlushIntervalMs, 5000);
-      expect(o.maxSpanExportsPerMinute, 30);
-      expect(o.maxSpanQueueSize, 2048);
-      final clamped = o.copyWith(
-        spanBatchSize: 5000,
-        maxSpanExportsPerMinute: 0,
-        maxSpanQueueSize: 1,
-      );
-      expect(clamped.spanBatchSize, TalariaOptions.maxSpanBatchSize);
-      expect(clamped.maxSpanExportsPerMinute, 1);
-      expect(clamped.maxSpanQueueSize, TalariaOptions.maxSpanBatchSize);
+    test('span export tuning is internal', () {
+      expect(TalariaOptions.spanBatchSize, 200);
+      expect(TalariaOptions.spanFlushIntervalMs, 5000);
+      expect(TalariaOptions.maxSpanExportsPerMinute, 30);
+      expect(TalariaOptions.maxSpanQueueSize, 2048);
+      expect(TalariaOptions.spanBatchSize,
+          lessThanOrEqualTo(TalariaOptions.maxSpanBatchSize));
     });
 
     test('100 traced requests a minute make a handful of span exports', () {

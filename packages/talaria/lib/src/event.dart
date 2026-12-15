@@ -1,3 +1,4 @@
+import 'scrub.dart';
 import 'sdk_info.dart';
 import 'severity.dart';
 
@@ -88,12 +89,13 @@ class Event {
     put('sessionId', sessionId);
     put('requestId', requestId);
     put('url', url);
-    put('tags', tags);
-    put('extraJson', extraJson);
+    put('tags', tags == null ? null : Scrubber.scrubTags(tags!));
+    put('extraJson', extraJson == null ? null : Scrubber.scrubJson(extraJson!));
     put('timestamp', timestamp);
     put('traceId', traceId);
     put('spanId', spanId);
-    put('breadcrumbs', breadcrumbs);
+    put('breadcrumbs',
+        breadcrumbs == null ? null : Scrubber.scrub(breadcrumbs));
     put('userAgent', userAgent);
 
     return wire;

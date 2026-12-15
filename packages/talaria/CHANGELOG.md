@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Removed: the span export tuning options `spanBatchSize`, `spanFlushIntervalMs`, `maxSpanExportsPerMinute` and `maxSpanQueueSize`. They are internal constants now (200, 5 s, 30 a minute, 2048).
+- Added: `serviceName` option (C09), falling back to `TALARIA_SERVICE_NAME`, then `OTEL_SERVICE_NAME`.
+- Added: default key-name scrubber (C30). Values under credential-like keys in tags, extra and breadcrumbs are sent as `[Filtered]`.
+- Added: `sdk-options.json` at the repo root (`dart tool/sdk_options.dart --check`), the source for the docs configuration pages.
 - Added: `Talaria.checkIn(slug, status:, schedule:)` and `Talaria.withMonitor(slug, job)` for job check-ins (`POST /v1/monitors/{slug}/check-ins`, environment from the key).
 - Added: every event carries `sdkVersion`, stored as `events.sdk_version`.
 - Removed (greenfield cleanup): the `environment` option (the key decides the environment), the `sampleRate` option (event sampling comes from project policy), `enforceDefaultLevel` and `isEnforceDefaultLevel`/`setEnforceDefaultLevel`, and the legacy discard-reason fallback for servers without `rate_limited`/`quota`.

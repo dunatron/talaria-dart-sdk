@@ -1,0 +1,158 @@
+{
+  "schemaVersion": 1,
+  "repo": "dunatron/talaria-dart-sdk",
+  "generatedBy": "tool/sdk_options.dart",
+  "packages": {
+    "talaria": {
+      "version": "0.4.1",
+      "role": "server/core",
+      "options": [
+        {
+          "name": "apiKey",
+          "type": "String",
+          "required": true,
+          "default": null,
+          "env": "TALARIA_API_KEY (server); --dart-define=TALARIA_BROWSER_API_KEY (Flutter)",
+          "description": "tal_sk_ on servers, tal_pk_ in Flutter apps. The key decides the environment and the ingest host. Missing or invalid: Talaria is disabled with one warning."
+        },
+        {
+          "name": "url",
+          "type": "String?",
+          "required": false,
+          "default": "from the key",
+          "env": "TALARIA_URL (env or --dart-define)",
+          "description": "Ingest origin. Set it for the local stack or a self-hosted cell."
+        },
+        {
+          "name": "release",
+          "type": "String?",
+          "required": false,
+          "default": "CI commit, then none",
+          "env": "TALARIA_RELEASE",
+          "description": "Release name, <service>@<sha7> by default from CI variables."
+        },
+        {
+          "name": "commitSha",
+          "type": "String?",
+          "required": false,
+          "default": "from CI",
+          "env": "TALARIA_COMMIT_SHA",
+          "description": "Commit for the release when release is not set."
+        },
+        {
+          "name": "serviceName",
+          "type": "String?",
+          "required": false,
+          "default": "dart or flutter",
+          "env": "TALARIA_SERVICE_NAME (then OTEL_SERVICE_NAME)",
+          "description": "service.name on spans."
+        },
+        {
+          "name": "minLevel",
+          "type": "SeverityLevel or String",
+          "required": false,
+          "default": "debug",
+          "env": null,
+          "description": "Lowest severity the SDK sends."
+        },
+        {
+          "name": "loggers",
+          "type": "Map<String, LoggerPreset>",
+          "required": false,
+          "default": "{}",
+          "env": null,
+          "description": "Named logger presets for Talaria.logger(name)."
+        },
+        {
+          "name": "tags",
+          "type": "Map<String, String>",
+          "required": false,
+          "default": "{}",
+          "env": null,
+          "description": "Tags on every event."
+        },
+        {
+          "name": "beforeSend",
+          "type": "BeforeSendCallback?",
+          "required": false,
+          "default": null,
+          "env": null,
+          "description": "Change or drop (return null) an event before it is sent. Runs after the default scrubber."
+        },
+        {
+          "name": "ignoreErrors",
+          "type": "List<Pattern>",
+          "required": false,
+          "default": "[]",
+          "env": null,
+          "description": "Drop events whose message matches."
+        },
+        {
+          "name": "ignoreUrls",
+          "type": "List<Pattern>",
+          "required": false,
+          "default": "[]",
+          "env": null,
+          "description": "Drop events from matching URLs."
+        },
+        {
+          "name": "maxBatchSize",
+          "type": "int",
+          "required": false,
+          "default": "50",
+          "env": null,
+          "description": "Events per /v1/events request."
+        },
+        {
+          "name": "flushIntervalMs",
+          "type": "int",
+          "required": false,
+          "default": "2000",
+          "env": null,
+          "description": "Longest an event waits before a partial batch is sent; 0 starts no timers (flush() sends)."
+        },
+        {
+          "name": "httpTimeoutSeconds",
+          "type": "double",
+          "required": false,
+          "default": "3.0",
+          "env": null,
+          "description": "Timeout for one ingest request (at least 0.5)."
+        },
+        {
+          "name": "defaultIntegrations",
+          "type": "bool",
+          "required": false,
+          "default": "true",
+          "env": null,
+          "description": "Install the zone and isolate error hooks."
+        },
+        {
+          "name": "userId",
+          "type": "String?",
+          "required": false,
+          "default": null,
+          "env": null,
+          "description": "User id on every event."
+        },
+        {
+          "name": "storage",
+          "type": "TalariaStorage?",
+          "required": false,
+          "default": "memory",
+          "env": null,
+          "description": "Where the anonymous id and consent live; talaria_flutter passes SharedPreferences storage."
+        }
+      ]
+    },
+    "talaria_flutter": {
+      "role": "client",
+      "optionsFrom": "talaria",
+      "init": "TalariaFlutter.init(TalariaOptions(...))"
+    },
+    "talaria_serverpod": {
+      "role": "server",
+      "optionsFrom": "talaria"
+    }
+  }
+}

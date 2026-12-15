@@ -120,10 +120,10 @@ class TalariaClient {
 
     _spanQueue = SpanQueue(
       transport: resolvedTransport,
-      maxBatchSize: options.spanBatchSize,
-      maxBufferSize: options.maxSpanQueueSize,
-      flushIntervalMs: options.spanFlushIntervalMs,
-      maxExportsPerMinute: options.maxSpanExportsPerMinute,
+      maxBatchSize: TalariaOptions.spanBatchSize,
+      maxBufferSize: TalariaOptions.maxSpanQueueSize,
+      flushIntervalMs: TalariaOptions.spanFlushIntervalMs,
+      maxExportsPerMinute: TalariaOptions.maxSpanExportsPerMinute,
       // flushIntervalMs: 0 means no SDK timers at all, spans included.
       timers: options.flushIntervalMs > 0,
       onError: (e) {
@@ -713,7 +713,7 @@ class TalariaClient {
 
   /// Sends everything buffered now: events, spans, analytics and discard
   /// counts. Spans also go out on their own in batches (see
-  /// [TalariaOptions.spanBatchSize] and [TalariaOptions.spanFlushIntervalMs]),
+  /// the internal span batch size and flush interval),
   /// so long-running servers don't need to call this per request.
   ///
   /// Never throws: transport faults are logged, rate-limited (D19).
@@ -1356,7 +1356,8 @@ class TalariaClient {
   }
 
   SpanEnrichment _spanEnrichment() {
-    final service = _globalTags['service'] ??
+    final service = _options.serviceName ??
+        _globalTags['service'] ??
         ReleaseIdentity.resolveServiceName() ??
         (_options.platform == 'flutter' || platformOverride == 'flutter'
             ? 'flutter'

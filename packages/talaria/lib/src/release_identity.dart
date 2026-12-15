@@ -94,10 +94,12 @@ class ReleaseIdentity {
   }
 
   /// Resolve service name from environment variables.
-  /// Precedence: OTEL_SERVICE_NAME > OTEL_RESOURCE_ATTRIBUTES (service.name).
+  /// Precedence: TALARIA_SERVICE_NAME > OTEL_SERVICE_NAME >
+  /// OTEL_RESOURCE_ATTRIBUTES (service.name).
   static String? resolveServiceName({Map<String, String>? env}) {
     final variables = env ?? releaseEnvironment();
-    return _nonEmpty(variables['OTEL_SERVICE_NAME']) ??
+    return _nonEmpty(variables['TALARIA_SERVICE_NAME']) ??
+        _nonEmpty(variables['OTEL_SERVICE_NAME']) ??
         _parseResourceAttribute(
             variables['OTEL_RESOURCE_ATTRIBUTES'], 'service.name');
   }
