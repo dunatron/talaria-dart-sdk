@@ -1,7 +1,5 @@
 # Changelog
 
-## [Unreleased]
-
 - Added (K-1): every event and analytics event carries top-level `serviceName` (option, `TALARIA_SERVICE_NAME`, `OTEL_SERVICE_NAME`, then `dart`/`flutter`) and `serviceVersion` (new option, `TALARIA_SERVICE_VERSION`, then the release), cleaned by `normalizeServiceField` (trim, invalid characters to `-`, max 128); spans use the same values. `tags.service` is a plain tag and no longer names the service.
 - Added: `scrubFields` option (extra key names for the default scrubber).
 - Added: `offlineBufferSize` and `OfflineEventStore` (C28): events that fail with no HTTP response, or wait behind a network pause, are kept in `storage` (newest N, at most 24 h) and sent on the next successful flush, also after a restart. Off by default in Dart.

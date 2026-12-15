@@ -323,7 +323,7 @@ packages:
       path: "../talaria"
       relative: true
     source: path
-    version: "0.4.1"
+    version: "0.4.2"
   term_glyph:
     dependency: transitive
     description:

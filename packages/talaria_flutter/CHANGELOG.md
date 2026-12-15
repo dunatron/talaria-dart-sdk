@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.3.2
 
 - Added: the offline buffer is on (100 events) when Talaria uses SharedPreferences storage, so a crash captured offline is sent on the next launch.
+- Depends on `talaria` ^0.4.2 (service identity, `scrubFields`, offline buffer, `sdkVersion`, check-ins).
 
 ## 0.3.1
 
