@@ -2,4 +2,4 @@
 const talariaSdkName = 'talaria-dart';
 
 /// Package version sent on policy fetches.
-const talariaSdkVersion = '0.4.1';
+const talariaSdkVersion = '0.4.2';

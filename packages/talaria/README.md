@@ -13,7 +13,7 @@ Flutter apps should use [`talaria_flutter`](https://www.newtalaria.com/docs/sdk/
 
 ```yaml
 dependencies:
-  talaria: ^0.4.1
+  talaria: ^0.4.2
 ```
 
 ## Initialize

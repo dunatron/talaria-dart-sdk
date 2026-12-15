@@ -4,7 +4,7 @@
   "generatedBy": "tool/sdk_options.dart",
   "packages": {
     "talaria": {
-      "version": "0.4.1",
+      "version": "0.4.2",
       "role": "server/core",
       "options": [
         {
