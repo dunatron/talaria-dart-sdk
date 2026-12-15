@@ -98,6 +98,18 @@ const table = <String, List<String?>>{
     null,
     'Where the anonymous id and consent live; talaria_flutter passes SharedPreferences storage.',
   ],
+  'scrubFields': [
+    'List<String>',
+    '[]',
+    null,
+    'Extra key names whose values become [Filtered] in tags, extra and breadcrumbs, on top of the built-in list. Case and separators are ignored; a key that ends with a name matches.',
+  ],
+  'offlineBufferSize': [
+    'int?',
+    'off (Flutter: 100)',
+    null,
+    'Events kept in storage while the device is offline and sent on the next successful flush (at most 24 hours old). talaria_flutter turns it on with SharedPreferences storage.',
+  ],
 };
 
 void main(List<String> args) {

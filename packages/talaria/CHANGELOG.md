@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Added: `scrubFields` option (extra key names for the default scrubber).
+- Added: `offlineBufferSize` and `OfflineEventStore` (C28): events that fail with no HTTP response, or wait behind a network pause, are kept in `storage` (newest N, at most 24 h) and sent on the next successful flush, also after a restart. Off by default in Dart.
 - Removed: the span export tuning options `spanBatchSize`, `spanFlushIntervalMs`, `maxSpanExportsPerMinute` and `maxSpanQueueSize`. They are internal constants now (200, 5 s, 30 a minute, 2048).
 - Added: `serviceName` option (C09), falling back to `TALARIA_SERVICE_NAME`, then `OTEL_SERVICE_NAME`.
 - Added: default key-name scrubber (C30). Values under credential-like keys in tags, extra and breadcrumbs are sent as `[Filtered]`.

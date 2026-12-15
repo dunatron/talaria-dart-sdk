@@ -2,7 +2,8 @@ import 'dart:convert';
 
 /// Default key-name scrubber (C30). Values under credential-like keys in
 /// tags, extra and breadcrumb data become `[Filtered]` before an event is
-/// sent. Always on; remove more with `beforeSend`.
+/// sent. Always on; add key names with the `scrubFields` option, or change
+/// events further with `beforeSend`.
 abstract final class Scrubber {
   static const filtered = '[Filtered]';
 
@@ -31,7 +32,22 @@ abstract final class Scrubber {
   static bool isSensitiveKey(String key) {
     final normalized = key.toLowerCase().replaceAll(_separators, '');
     if (normalized.isEmpty) return false;
-    return _sensitiveSuffixes.any(normalized.endsWith);
+    return _sensitiveSuffixes.any(normalized.endsWith) ||
+        _extraSuffixes.any(normalized.endsWith);
+  }
+
+  static List<String> _extraSuffixes = const [];
+
+  /// Extra key names (the `scrubFields` option), matched like the defaults:
+  /// case and separators ignored, suffix match. Replaces the previous list.
+  static void setExtraFields(Iterable<Object?> fields) {
+    _extraSuffixes = List.unmodifiable([
+      for (final field in fields)
+        if (field is String)
+          if (field.toLowerCase().replaceAll(_separators, '') case final n
+              when n.isNotEmpty)
+            n,
+    ]);
   }
 
   /// A copy of [value] with sensitive keys filtered (maps and lists, 8 deep).

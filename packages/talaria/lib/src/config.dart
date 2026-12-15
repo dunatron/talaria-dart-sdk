@@ -48,6 +48,8 @@ class TalariaOptions {
     List<Pattern>? ignoreUrls,
     this.platform = 'dart',
     this.storage,
+    List<String>? scrubFields,
+    this.offlineBufferSize,
     String? disabledReason,
   })  : _inputApiKey = apiKey,
         _inputUrl = url,
@@ -90,6 +92,7 @@ class TalariaOptions {
         loggers = Map.unmodifiable(loggers ?? const {}),
         ignoreErrors = List.unmodifiable(ignoreErrors ?? const []),
         ignoreUrls = List.unmodifiable(ignoreUrls ?? const []),
+        scrubFields = List.unmodifiable(scrubFields ?? const <String>[]),
         enableTracing = false,
         tracesSampleRate = null,
         enableAnalytics = false,
@@ -178,6 +181,16 @@ class TalariaOptions {
 
   /// Durable anonymous/session storage. Default is in-memory.
   final TalariaStorage? storage;
+
+  /// Extra key names whose values become `[Filtered]` in tags, extra and
+  /// breadcrumbs, on top of the built-in list. Case and separators are
+  /// ignored; a key that ends with a name matches. Default `[]`.
+  final List<String> scrubFields;
+
+  /// Events kept in [storage] while the device is offline and sent on the
+  /// next successful flush (at most 24 hours old). Default null (off) in
+  /// Dart; `talaria_flutter` uses 100 with shared preferences.
+  final int? offlineBufferSize;
 
   /// Tracing is off until [enableTracing] is true or [tracesSampleRate] `> 0`.
   bool get isTracingEnabled =>
@@ -274,6 +287,8 @@ class TalariaOptions {
     List<Pattern>? ignoreUrls,
     String? platform,
     TalariaStorage? storage,
+    List<String>? scrubFields,
+    int? offlineBufferSize,
   }) {
     final created = TalariaOptions(
       url: url ?? _inputUrl,
@@ -294,6 +309,8 @@ class TalariaOptions {
       ignoreUrls: ignoreUrls ?? this.ignoreUrls,
       platform: platform ?? this.platform,
       storage: storage ?? this.storage,
+      scrubFields: scrubFields ?? this.scrubFields,
+      offlineBufferSize: offlineBufferSize ?? this.offlineBufferSize,
       disabledReason: _forcedReason,
     );
     created.enableTracing = enableTracing;

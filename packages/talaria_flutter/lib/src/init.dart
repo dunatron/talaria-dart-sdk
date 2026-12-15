@@ -6,7 +6,8 @@ import 'package:talaria/talaria.dart';
 
 import 'flutter_runtime.dart';
 import 'flutter_web_info_stub.dart'
-    if (dart.library.js_interop) 'flutter_web_info_web.dart' as web_info;
+    if (dart.library.js_interop) 'flutter_web_info_web.dart'
+    as web_info;
 import 'heatmaps/session.dart';
 import 'lifecycle_observer.dart';
 import 'screen_span.dart';
@@ -71,7 +72,8 @@ class TalariaFlutter {
         TalariaOptions(
           apiKey: '',
           platform: 'flutter',
-          disabledReason: 'The API key ($preview) is not a tal_pk_ key. '
+          disabledReason:
+              'The API key ($preview) is not a tal_pk_ key. '
               'Flutter accepts only publishable keys '
               '(--dart-define=TALARIA_BROWSER_API_KEY); tal_sk_ and tal_mon_ '
               'keys are refused',
@@ -96,6 +98,9 @@ class TalariaFlutter {
       tags: {...options.tags, 'flutter': 'true'},
       defaultIntegrations: false,
       storage: storage,
+      offlineBufferSize:
+          options.offlineBufferSize ??
+          (storage is SharedPreferencesTalariaStorage ? 100 : null),
     );
 
     final client = await Talaria.init(flutterOptions, transport: transport);
@@ -195,8 +200,11 @@ class TalariaFlutter {
       client
           .captureException(error, stackTrace: stack, context: context)
           .catchError((Object e) {
-        FailSafe.logRateLimited('flutter-hook', '[Talaria] capture failed: $e');
-      });
+            FailSafe.logRateLimited(
+              'flutter-hook',
+              '[Talaria] capture failed: $e',
+            );
+          });
       ScreenHeatmapController.instance.noteError();
     } catch (e) {
       FailSafe.logRateLimited('flutter-hook', '[Talaria] capture failed: $e');

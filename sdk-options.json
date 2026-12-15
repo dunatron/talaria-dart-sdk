@@ -142,6 +142,22 @@
           "default": "memory",
           "env": null,
           "description": "Where the anonymous id and consent live; talaria_flutter passes SharedPreferences storage."
+        },
+        {
+          "name": "scrubFields",
+          "type": "List<String>",
+          "required": false,
+          "default": "[]",
+          "env": null,
+          "description": "Extra key names whose values become [Filtered] in tags, extra and breadcrumbs, on top of the built-in list. Case and separators are ignored; a key that ends with a name matches."
+        },
+        {
+          "name": "offlineBufferSize",
+          "type": "int?",
+          "required": false,
+          "default": "off (Flutter: 100)",
+          "env": null,
+          "description": "Events kept in storage while the device is offline and sent on the next successful flush (at most 24 hours old). talaria_flutter turns it on with SharedPreferences storage."
         }
       ]
     },
