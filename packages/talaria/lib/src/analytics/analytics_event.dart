@@ -1,4 +1,5 @@
 import '../context/runtime_context.dart';
+import '../service_field.dart';
 
 /// Wire `AnalyticsEventKindWire`.
 enum AnalyticsEventKind { track, page, screen, identify }
@@ -29,6 +30,8 @@ class AnalyticsEvent {
     this.requestId,
     this.platform,
     this.release,
+    this.serviceName,
+    this.serviceVersion,
     this.url,
     this.path,
     this.title,
@@ -69,6 +72,8 @@ class AnalyticsEvent {
   final String? requestId;
   final String? platform;
   final String? release;
+  final String? serviceName;
+  final String? serviceVersion;
   final String? url;
   final String? path;
   final String? title;
@@ -122,6 +127,8 @@ class AnalyticsEvent {
     put('requestId', requestId);
     put('platform', platform);
     put('release', release);
+    put('serviceName', normalizeServiceField(serviceName));
+    put('serviceVersion', normalizeServiceField(serviceVersion));
     put('url', url);
     put('path', path);
     put('title', title);

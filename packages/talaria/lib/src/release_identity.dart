@@ -96,6 +96,10 @@ class ReleaseIdentity {
   /// Resolve service name from environment variables.
   /// Precedence: TALARIA_SERVICE_NAME > OTEL_SERVICE_NAME >
   /// OTEL_RESOURCE_ATTRIBUTES (service.name).
+  /// `TALARIA_SERVICE_VERSION` from the environment, if set.
+  static String? resolveServiceVersion({Map<String, String>? env}) =>
+      _nonEmpty((env ?? releaseEnvironment())['TALARIA_SERVICE_VERSION']);
+
   static String? resolveServiceName({Map<String, String>? env}) {
     final variables = env ?? releaseEnvironment();
     return _nonEmpty(variables['TALARIA_SERVICE_NAME']) ??

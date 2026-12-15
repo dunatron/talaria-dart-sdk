@@ -1,5 +1,6 @@
 import 'scrub.dart';
 import 'sdk_info.dart';
+import 'service_field.dart';
 import 'severity.dart';
 
 /// In-memory event (log or exception) ready to serialize as plain JSON.
@@ -27,6 +28,8 @@ class Event {
     this.spanId,
     this.breadcrumbs,
     this.userAgent,
+    this.serviceName,
+    this.serviceVersion,
   }) {
     if (message.trim().isEmpty) {
       throw ArgumentError('Event message must not be empty.');
@@ -55,6 +58,12 @@ class Event {
   final String? spanId;
   final List<Map<String, Object?>>? breadcrumbs;
   final String? userAgent;
+
+  /// OTel `service.name`, sent top-level as `serviceName` (K-1).
+  final String? serviceName;
+
+  /// OTel `service.version`, sent top-level as `serviceVersion`.
+  final String? serviceVersion;
 
   /// Rebuilds an event from [toWire] output (the offline store). Null when
   /// the map is not a valid event.
@@ -101,6 +110,8 @@ class Event {
               ]
             : null,
         userAgent: str('userAgent'),
+        serviceName: str('serviceName'),
+        serviceVersion: str('serviceVersion'),
       );
     } catch (_) {
       return null;
@@ -133,6 +144,8 @@ class Event {
     put('platform', platform);
     put('sdkVersion', talariaSdkVersion);
     put('release', release);
+    put('serviceName', normalizeServiceField(serviceName));
+    put('serviceVersion', normalizeServiceField(serviceVersion));
     put('commitSha', commitSha);
     put('releaseRefKind', releaseRefKind);
     put('userId', userId);

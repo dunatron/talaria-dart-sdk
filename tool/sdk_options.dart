@@ -39,7 +39,13 @@ const table = <String, List<String?>>{
     'String?',
     'dart or flutter',
     'TALARIA_SERVICE_NAME (then OTEL_SERVICE_NAME)',
-    'service.name on spans.',
+    'service.name on events, analytics and spans.',
+  ],
+  'serviceVersion': [
+    'String?',
+    'the release',
+    'TALARIA_SERVICE_VERSION',
+    'service.version on events, analytics and spans.',
   ],
   'minLevel': [
     'SeverityLevel or String',

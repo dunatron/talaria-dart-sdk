@@ -17,6 +17,7 @@ import 'logger.dart';
 import 'credential.dart';
 import 'protocol/exception_payload_builder.dart';
 import 'release_identity.dart';
+import 'service_field.dart';
 import 'severity.dart';
 import 'tracing/breadcrumbs.dart';
 import 'tracing/span.dart';
@@ -171,6 +172,8 @@ class TalariaClient {
           platformOverride == 'flutter' || _options.platform == 'flutter',
       platform: () => platformOverride ?? _options.platform,
       release: () => _options.release,
+      serviceName: () => _serviceName,
+      serviceVersion: () => _serviceVersion,
       userId: () => _globalUserId,
       setUser: setUser,
       currentSpan: _spanForCapture,
@@ -1332,6 +1335,8 @@ class TalariaClient {
       title: outTitle,
       stackTrace: stackTrace,
       release: _options.release,
+      serviceName: _serviceName,
+      serviceVersion: _serviceVersion,
       commitSha: _options.commitSha,
       releaseRefKind: _options.releaseRefKind,
       userId: outUserId,
@@ -1366,13 +1371,24 @@ class TalariaClient {
     return _breadcrumbs.snapshot();
   }
 
+  /// OTel service.name (K-1): option, TALARIA_SERVICE_NAME,
+  /// OTEL_SERVICE_NAME, then the runtime. `tags.service` is a plain tag.
+  String get _serviceName =>
+      normalizeServiceField(_options.serviceName) ??
+      normalizeServiceField(ReleaseIdentity.resolveServiceName()) ??
+      (_options.platform == 'flutter' || platformOverride == 'flutter'
+          ? 'flutter'
+          : 'dart');
+
+  /// OTel service.version: option, TALARIA_SERVICE_VERSION, then the release.
+  String? get _serviceVersion =>
+      normalizeServiceField(_options.serviceVersion) ??
+      normalizeServiceField(ReleaseIdentity.resolveServiceVersion()) ??
+      normalizeServiceField(_options.release);
+
   SpanEnrichment _spanEnrichment() {
-    final service = _options.serviceName ??
-        _globalTags['service'] ??
-        ReleaseIdentity.resolveServiceName() ??
-        (_options.platform == 'flutter' || platformOverride == 'flutter'
-            ? 'flutter'
-            : 'dart');
+    final service = _serviceName;
+    final version = _serviceVersion;
     _identity.touch();
     return SpanEnrichment(
       release: _options.release,
@@ -1382,8 +1398,7 @@ class TalariaClient {
       requestId: currentRequestId,
       resource: {
         'service.name': service,
-        if (_options.release != null && _options.release!.isNotEmpty)
-          'service.version': _options.release!,
+        if (version != null) 'service.version': version,
         ...flags.stampTags(),
       },
     );
