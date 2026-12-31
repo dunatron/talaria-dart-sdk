@@ -2,7 +2,9 @@ import 'dart:async';
 
 import '../tracing/span.dart';
 import 'ingest_backoff.dart';
+import 'discards.dart';
 import 'transport.dart';
+import 'partial_failure.dart';
 
 /// In-memory span queue that drains via `/v1/spans`.
 ///
@@ -218,8 +220,9 @@ class SpanQueue {
   Future<void> _send(List<_QueuedSpan> slice) async {
     final spans = [for (final item in slice) item.span];
     try {
-      await _transport.sendSpanBatch(spans);
+      final body = await sendSpanBatchForResponse(_transport, spans);
       _backoff?.onSuccess();
+      _holdRefused(slice, body);
     } on TransportException catch (e) {
       _failed(slice, e);
       _onError?.call(e);
@@ -227,6 +230,35 @@ class SpanQueue {
       final error = TransportException('$e', cause: e);
       _failed(slice, error);
       _onError?.call(error);
+    }
+  }
+
+  /// Spans refused for a temporary reason inside a 200 go back to the front
+  /// (at most [maxPartialRetries] times each) and are sent after the backoff.
+  void _holdRefused(List<_QueuedSpan> slice, Object? body) {
+    final indexes = temporaryRefusedIndexes(body, slice.length);
+    if (indexes == null || indexes.isEmpty) return;
+    final held = <_QueuedSpan>[];
+    var exhausted = 0;
+    for (final index in indexes) {
+      final item = slice[index];
+      if (takePartialRetry(item.span)) {
+        held.add(item);
+      } else {
+        exhausted++;
+      }
+    }
+    if (exhausted > 0) {
+      _onDiscard?.call(exhausted, DiscardReason.rateLimited);
+    }
+    if (held.isEmpty) return;
+    // The shared backoff is not paused: a partial 200 means the server is
+    // reachable, and newer spans still go out with the refused ones.
+    final room = maxBufferSize - _buffer.length;
+    final keep = room <= 0 ? 0 : (room < held.length ? room : held.length);
+    _buffer.insertAll(0, held.sublist(0, keep));
+    if (keep < held.length) {
+      _onDiscard?.call(held.length - keep, DiscardReason.rateLimited);
     }
   }
 

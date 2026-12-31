@@ -129,3 +129,42 @@ class TransportException implements Exception {
   @override
   String toString() => 'TransportException: $message';
 }
+
+/// Optional transport capability: return the decoded 2xx body so queues can
+/// see items refused inside a 200. Transports without it keep the old
+/// behaviour (a 2xx is a success).
+abstract class ResponseTransport {
+  Future<Object?> sendBatchForResponse(List<Event> events);
+  Future<Object?> sendAnalyticsBatchForResponse(List<AnalyticsEvent> events);
+  Future<Object?> sendSpanBatchForResponse(List<FinishedSpan> spans);
+}
+
+Future<Object?> sendBatchForResponse(Transport t, List<Event> events) async {
+  if (t is ResponseTransport) {
+    return (t as ResponseTransport).sendBatchForResponse(events);
+  }
+  await t.sendBatch(events);
+  return null;
+}
+
+Future<Object?> sendAnalyticsBatchForResponse(
+  Transport t,
+  List<AnalyticsEvent> events,
+) async {
+  if (t is ResponseTransport) {
+    return (t as ResponseTransport).sendAnalyticsBatchForResponse(events);
+  }
+  await t.sendAnalyticsBatch(events);
+  return null;
+}
+
+Future<Object?> sendSpanBatchForResponse(
+  Transport t,
+  List<FinishedSpan> spans,
+) async {
+  if (t is ResponseTransport) {
+    return (t as ResponseTransport).sendSpanBatchForResponse(spans);
+  }
+  await t.sendSpanBatch(spans);
+  return null;
+}

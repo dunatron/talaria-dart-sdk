@@ -12,6 +12,17 @@ import 'package:test/test.dart';
 /// schema matches, 400 `invalid_body` when the batch key or a field is
 /// wrong). `POST /v1/analytics` reads `events`. `POST /v1/screen-heatmaps`
 /// reads `screenViews`.
+/// Every event carries a client eventId (UUID) so a retry of an item refused
+/// inside a 200 is deduplicated by the server. Check it, then compare the rest.
+String withoutEventId(String json) {
+  final m = RegExp(
+    r'^\{"events":\[\{"eventId":"([0-9a-f-]{36})",',
+  ).firstMatch(json);
+  expect(m, isNotNull, reason: 'eventId missing');
+  return json.replaceFirst(
+      RegExp(r'^\{"events":\[\{"eventId":"[0-9a-f-]{36}",'), '{"events":[{');
+}
+
 void main() {
   const apiKey =
       'tal_sk_test_nz1_0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefg3B299S';
@@ -63,7 +74,7 @@ void main() {
 
     expect(body.path, '/v1/events');
     expect(
-      body.json,
+      withoutEventId(body.json),
       '{"events":[{"message":"checkout started","level":"info","eventType":"info","platform":"dart","sdkVersion":"$talariaSdkVersion","timestamp":"2026-01-01T00:00:00.000Z","breadcrumbs":[{"timestamp":"2026-01-01T00:00:00.000Z","type":"navigation","message":"/checkout"}]}]}',
     );
     expect(body.json.contains('__className__'), isFalse);
@@ -109,7 +120,7 @@ void main() {
 
     expect(body.path, '/v1/events');
     expect(
-      body.json,
+      withoutEventId(body.json),
       '{"events":[{"message":"bad input","level":"error","eventType":"error","exception":{"values":[{"type":"FormatException","value":"bad","mechanism":{"type":"generic","handled":true,"synthetic":false},"stacktrace":{"frames":[{"platform":"flutter","inApp":true,"functionName":"checkout","lineno":12}]}}]},"platform":"flutter","sdkVersion":"$talariaSdkVersion","timestamp":"2026-01-01T00:00:00.000Z"}]}',
     );
     expect(body.json.contains('__className__'), isFalse);

@@ -1,3 +1,4 @@
+import 'context/runtime_context.dart';
 import 'scrub.dart';
 import 'sdk_info.dart';
 import 'service_field.dart';
@@ -30,6 +31,7 @@ class Event {
     this.userAgent,
     this.serviceName,
     this.serviceVersion,
+    this.eventId,
   }) {
     if (message.trim().isEmpty) {
       throw ArgumentError('Event message must not be empty.');
@@ -64,6 +66,39 @@ class Event {
 
   /// OTel `service.version`, sent top-level as `serviceVersion`.
   final String? serviceVersion;
+
+  /// Client event id, assigned once per enqueue by the event queue so a
+  /// retry keeps it. The same Event object enqueued twice gets two ids.
+  final String? eventId;
+
+  /// Copy of this event with [eventId] set.
+  Event withEventId(String eventId) => Event(
+        message: message,
+        level: level,
+        eventType: eventType,
+        title: title,
+        stackTrace: stackTrace,
+        release: release,
+        commitSha: commitSha,
+        releaseRefKind: releaseRefKind,
+        userId: userId,
+        anonymousId: anonymousId,
+        sessionId: sessionId,
+        requestId: requestId,
+        url: url,
+        tags: tags,
+        extraJson: extraJson,
+        timestamp: timestamp,
+        exception: exception,
+        platform: platform,
+        traceId: traceId,
+        spanId: spanId,
+        breadcrumbs: breadcrumbs,
+        userAgent: userAgent,
+        serviceName: serviceName,
+        serviceVersion: serviceVersion,
+        eventId: eventId,
+      );
 
   /// Rebuilds an event from [toWire] output (the offline store). Null when
   /// the map is not a valid event.
@@ -112,6 +147,7 @@ class Event {
         userAgent: str('userAgent'),
         serviceName: str('serviceName'),
         serviceVersion: str('serviceVersion'),
+        eventId: str('eventId'),
       );
     } catch (_) {
       return null;
@@ -120,6 +156,8 @@ class Event {
 
   Map<String, Object?> toWire() {
     final wire = <String, Object?>{
+      // Stable across retries so a resend is deduplicated by the server.
+      'eventId': eventId ?? RuntimeContext.newUuid(),
       'message': message,
       'level': level.wireValue,
       'eventType': eventType ?? level.toEventType(),

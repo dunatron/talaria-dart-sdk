@@ -17,7 +17,7 @@ String _plainBase64(List<int> bytes) => base64Encode(bytes);
 ///
 /// [httpClient] is the ingest client — never wrap it with `TalariaHttpClient`.
 /// Wrap application HTTP separately, or pass [spanHttpClient] for span ingest.
-class HttpTransport implements Transport {
+class HttpTransport implements Transport, ResponseTransport {
   HttpTransport({
     required this.url,
     required this.apiKey,
@@ -77,16 +77,22 @@ class HttpTransport implements Transport {
   }
 
   @override
+  @override
   Future<void> sendBatch(List<Event> events) async {
+    await sendBatchForResponse(events);
+  }
+
+  @override
+  Future<Object?> sendBatchForResponse(List<Event> events) async {
     if (events.isEmpty) {
-      return;
+      return null;
     }
 
     final payload = <String, Object?>{
       'events': [for (final e in events) e.toWire()],
     };
 
-    await _postJson(
+    return _postJson(
       path: '/v1/events',
       payload: payload,
       client: _http,
@@ -127,6 +133,34 @@ class HttpTransport implements Transport {
       payload: payload,
       client: _http,
       label: 'v1/analytics',
+    );
+  }
+
+  @override
+  Future<Object?> sendAnalyticsBatchForResponse(
+    List<AnalyticsEvent> events,
+  ) async {
+    if (events.isEmpty) return null;
+    return _postJson(
+      path: '/v1/analytics',
+      payload: {
+        'events': [for (final e in events) e.toWire()]
+      },
+      client: _http,
+      label: 'v1/analytics',
+    );
+  }
+
+  @override
+  Future<Object?> sendSpanBatchForResponse(List<FinishedSpan> spans) async {
+    if (spans.isEmpty) return null;
+    return _postJson(
+      path: '/v1/spans',
+      payload: {
+        'spans': [for (final s in spans) s.toWire()]
+      },
+      client: _spansClient,
+      label: 'v1/spans',
     );
   }
 

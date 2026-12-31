@@ -733,9 +733,9 @@ class TalariaClient {
   /// Never throws: transport faults are logged, rate-limited (D19).
   Future<void> flush() => _safely('flush', () async {
         await _runBeforeFlush();
-        await _queue.flush();
+        await _queue.flush(finalAttempt: true);
         await _spanQueue.flush();
-        await _analyticsQueue.flush();
+        await _analyticsQueue.flush(finalAttempt: true);
         await _flushDiscards();
       });
 
