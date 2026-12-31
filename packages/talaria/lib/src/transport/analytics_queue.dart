@@ -1,6 +1,8 @@
 import '../analytics/analytics_event.dart';
 import 'ingest_backoff.dart';
 import 'transport.dart';
+import 'discards.dart';
+import 'partial_failure.dart';
 
 /// In-memory queue that drains via `/v1/analytics`.
 class AnalyticsQueue {
@@ -29,6 +31,8 @@ class AnalyticsQueue {
   final IngestBackoff? _backoff;
 
   final List<_QueuedAnalyticsEvent> _buffer = [];
+  final List<_QueuedAnalyticsEvent> _retry = [];
+  DateTime? _retryAt;
   bool _draining = false;
   bool _closed = false;
 
@@ -52,7 +56,17 @@ class AnalyticsQueue {
     }
   }
 
-  Future<void> flush() async {
+  /// [finalAttempt]: see EventQueue.flush.
+  Future<void> flush({bool finalAttempt = false}) async {
+    if (finalAttempt && _retry.isNotEmpty) {
+      _retryAt = null;
+    }
+    final at = _retryAt;
+    if (_retry.isNotEmpty && (at == null || !_clock().isBefore(at))) {
+      _buffer.insertAll(0, _retry);
+      _retry.clear();
+      _retryAt = null;
+    }
     if (_draining || _buffer.isEmpty || _paused) {
       return;
     }
@@ -65,8 +79,9 @@ class AnalyticsQueue {
         _buffer.removeRange(0, take);
         final events = [for (final item in slice) item.event];
         try {
-          await _transport.sendAnalyticsBatch(events);
+          final body = await sendAnalyticsBatchForResponse(_transport, events);
           _backoff?.onSuccess();
+          _holdRefused(slice, body);
         } on TransportException catch (e) {
           _failed(slice, e);
           _onError?.call(e);
@@ -81,10 +96,51 @@ class AnalyticsQueue {
     }
   }
 
-  int get count => _buffer.length;
+  int get count => _buffer.length + _retry.length;
+
+  void _holdRefused(List<_QueuedAnalyticsEvent> slice, Object? body) {
+    final indexes = temporaryRefusedIndexes(body, slice.length);
+    if (indexes == null || indexes.isEmpty) return;
+    final held = <_QueuedAnalyticsEvent>[];
+    var exhausted = 0;
+    for (final index in indexes) {
+      final item = slice[index];
+      if (takePartialRetry(item.event)) {
+        held.add(item);
+      } else {
+        exhausted++;
+      }
+    }
+    if (exhausted > 0) {
+      _onDiscard?.call(exhausted, DiscardReason.rateLimited);
+    }
+    if (held.isEmpty) return;
+    // Backoff for the refused items only; the shared backoff is not paused,
+    // so newer analytics events still go out.
+    const wait = Duration(seconds: 1);
+    _retry.addAll(held);
+    final at = _clock().add(wait);
+    if (_retryAt == null || at.isAfter(_retryAt!)) _retryAt = at;
+    final overflow = _buffer.length + _retry.length - maxBufferSize;
+    if (overflow > 0) {
+      final fromRetry = overflow < _retry.length ? overflow : _retry.length;
+      _retry.removeRange(_retry.length - fromRetry, _retry.length);
+      if (overflow > fromRetry) {
+        _buffer.removeRange(
+          _buffer.length - (overflow - fromRetry),
+          _buffer.length,
+        );
+      }
+      _onDiscard?.call(overflow, DiscardReason.rateLimited);
+    }
+  }
 
   Future<void> close() async {
-    await flush();
+    await flush(finalAttempt: true);
+    if (_retry.isNotEmpty) {
+      _onDiscard?.call(_retry.length, DiscardReason.rateLimited);
+      _retry.clear();
+    }
     if (_buffer.isNotEmpty) {
       // Still paused: nothing more will be sent.
       _onDiscard?.call(_buffer.length, _backoff?.closeReason ?? 'network');

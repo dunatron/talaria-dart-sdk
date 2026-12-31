@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.3
+
+- Fixed: when ingest answers HTTP 200 but refuses some items of a batch (for example `Ingest queue is full` while the ingest queue is full), the refused items were treated as sent and lost. The events queue now reads `failedCount` and `failures[].index` and resends only the items refused for a temporary reason, after its own exponential backoff with jitter, without pausing the shared backoff, so newer events still go out, at most 5 times per item. Permanent refusals (invalid payload, quota, paused workspace) are dropped as before, and a missing or malformed failure list keeps the old behaviour. Retries share the existing buffer cap (200) and are counted as `rate_limited` discards when dropped, including retries still refused after the one attempt that an explicit `flush()` or `close()` makes. Analytics events and spans refused for a temporary reason are retried the same way.
+- Changed: every event now carries a client `eventId` (UUID), assigned once per enqueue and kept on retries, so the same `Event` object queued twice is stored twice, so the server acknowledges a resend without storing or billing it twice.
+- Added: optional `ResponseTransport` capability so a custom transport can return the decoded 2xx body; transports without it keep the old behaviour.
+
 ## 0.4.2
 
 - Added (K-1): every event and analytics event carries top-level `serviceName` (option, `TALARIA_SERVICE_NAME`, `OTEL_SERVICE_NAME`, then `dart`/`flutter`) and `serviceVersion` (new option, `TALARIA_SERVICE_VERSION`, then the release), cleaned by `normalizeServiceField` (trim, invalid characters to `-`, max 128); spans use the same values. `tags.service` is a plain tag and no longer names the service.

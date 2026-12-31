@@ -1,8 +1,12 @@
+import 'dart:math' as math;
+
 import '../event.dart';
+import '../context/runtime_context.dart';
 import 'offline_store.dart';
 import 'discards.dart';
 import 'ingest_backoff.dart';
 import 'transport.dart';
+import 'partial_failure.dart';
 
 /// In-memory queue that drains via `/v1/events` on size or age thresholds.
 class EventQueue {
@@ -36,6 +40,13 @@ class EventQueue {
   bool _offlinePending;
 
   final List<_QueuedEvent> _buffer = [];
+
+  /// Items refused for a temporary reason inside a 200, waiting for their
+  /// backoff. Kept apart from [_buffer] so newer events still go out.
+  final List<_QueuedEvent> _retry = [];
+  DateTime? _retryAt;
+  int _partialRefusals = 0;
+  final math.Random _random = math.Random();
   bool _draining = false;
   bool _closed = false;
 
@@ -52,7 +63,12 @@ class EventQueue {
       _onDiscard?.call(1, _backoff?.overflowReason ?? 'queue_overflow');
       return;
     }
-    _buffer.add(_QueuedEvent(event: event, enqueuedAt: _clock()));
+    // One id per enqueue, not per object: the same Event object enqueued
+    // twice is two events. Retries and the offline store keep this copy.
+    final queued = event.eventId == null
+        ? event.withEventId(RuntimeContext.newUuid())
+        : event;
+    _buffer.add(_QueuedEvent(event: queued, enqueuedAt: _clock()));
     if (_shouldFlush()) {
       // Fire-and-forget drain; callers can also await [flush].
       // ignore: discarded_futures
@@ -60,7 +76,13 @@ class EventQueue {
     }
   }
 
-  Future<void> flush() async {
+  /// [finalAttempt]: an explicit flush or close. Items waiting out a
+  /// partial-refusal backoff get one attempt now. A backoff pause (429,
+  /// quota, network) is still respected.
+  Future<void> flush({bool finalAttempt = false}) async {
+    if (finalAttempt && _retry.isNotEmpty) {
+      _retryAt = null;
+    }
     if (_paused) {
       // Offline: persist what is waiting, so a crash or an app kill while
       // offline does not lose it.
@@ -72,7 +94,12 @@ class EventQueue {
       }
       return;
     }
-    if (_draining || (_buffer.isEmpty && !_offlinePending)) {
+    _releaseDueRetries();
+    if (_draining || (_buffer.isEmpty && _retry.isEmpty && !_offlinePending)) {
+      return;
+    }
+    if (_buffer.isEmpty && _retry.isNotEmpty) {
+      // Only retries are waiting and their backoff has not passed.
       return;
     }
     _draining = true;
@@ -85,8 +112,9 @@ class EventQueue {
         _buffer.removeRange(0, take);
         final events = [for (final item in slice) item.event];
         try {
-          await _transport.sendBatch(events);
+          final body = await sendBatchForResponse(_transport, events);
           _backoff?.onSuccess();
+          _holdRefused(slice, body);
         } on TransportException catch (e) {
           _failed(slice, e);
           _onError?.call(e);
@@ -101,10 +129,72 @@ class EventQueue {
     }
   }
 
-  int get count => _buffer.length;
+  int get count => _buffer.length + _retry.length;
+
+  void _releaseDueRetries() {
+    final at = _retryAt;
+    if (_retry.isEmpty || (at != null && _clock().isBefore(at))) return;
+    _buffer.insertAll(0, _retry);
+    _retry.clear();
+    _retryAt = null;
+  }
+
+  /// Holds items the server refused for a temporary reason inside a 200.
+  /// Permanent refusals and items past [maxPartialRetries] are dropped and
+  /// counted. Accepted items are never resent.
+  void _holdRefused(List<_QueuedEvent> slice, Object? body) {
+    final indexes = temporaryRefusedIndexes(body, slice.length);
+    if (indexes == null || indexes.isEmpty) {
+      _partialRefusals = 0;
+      return;
+    }
+    final held = <_QueuedEvent>[];
+    var exhausted = 0;
+    for (final index in indexes) {
+      final item = slice[index];
+      if (takePartialRetry(item.event)) {
+        held.add(item);
+      } else {
+        exhausted++;
+      }
+    }
+    if (exhausted > 0) {
+      _onDiscard?.call(exhausted, DiscardReason.rateLimited);
+    }
+    if (held.isEmpty) return;
+    _partialRefusals++;
+    // Own backoff for the refused items only. The shared backoff is not
+    // told: a partial 200 means the server is reachable, and pausing it
+    // would hold back newer events and let the buffer overflow.
+    final shift = (_partialRefusals - 1).clamp(0, 8);
+    var waitMs = (Duration(seconds: 1).inMilliseconds << shift)
+        .clamp(0, const Duration(minutes: 5).inMilliseconds)
+        .toInt();
+    waitMs += (_random.nextDouble() * 0.2 * waitMs).round();
+    final wait = Duration(milliseconds: waitMs);
+    _retry.addAll(held);
+    final at = _clock().add(wait);
+    if (_retryAt == null || at.isAfter(_retryAt!)) _retryAt = at;
+    final overflow = _buffer.length + _retry.length - maxBufferSize;
+    if (overflow > 0) {
+      // Drop the newest waiting items, as the buffer cap does.
+      final fromRetry = overflow < _retry.length ? overflow : _retry.length;
+      _retry.removeRange(_retry.length - fromRetry, _retry.length);
+      if (overflow > fromRetry) {
+        _buffer.removeRange(
+            _buffer.length - (overflow - fromRetry), _buffer.length);
+      }
+      _onDiscard?.call(overflow, DiscardReason.rateLimited);
+    }
+  }
 
   Future<void> close() async {
-    await flush();
+    await flush(finalAttempt: true);
+    if (_retry.isNotEmpty) {
+      // Retries still refused (or paused) after the final attempt.
+      _onDiscard?.call(_retry.length, DiscardReason.rateLimited);
+      _retry.clear();
+    }
     if (_buffer.isNotEmpty &&
         _offline != null &&
         (_backoff?.closeReason ?? DiscardReason.network) ==
